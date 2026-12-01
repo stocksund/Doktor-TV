@@ -1,0 +1,5 @@
+# In data/blink.local.toml kopieren und dort den gewünschten Blink-Account eintragen.
+# Einfache Anführungszeichen erhalten Sonderzeichen wie Backslashes unverändert.
+# Bei einem Apostroph im Passwort: password = '''dein'passwort'''
+username = ''
+password = ''

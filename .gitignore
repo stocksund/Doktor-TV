@@ -1,0 +1,12 @@
+.venv/
+.tmp/
+.pytest_cache/
+__pycache__/
+data/
+.env
+blink.local.toml
+blink-session.dat
+.blink-session-*
+*.log
+test-results/
+node_modules/

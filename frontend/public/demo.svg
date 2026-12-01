@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M80 0H0v80" fill="none" stroke="#38393f" stroke-width="1"/></pattern>
+    <pattern id="ticks" width="40" height="24" patternUnits="userSpaceOnUse"><path fill="#323339" d="M0 0h20v24H0z"/><path fill="#74757c" d="M20 0h20v24H20z"/></pattern>
+    <clipPath id="circle"><circle cx="800" cy="450" r="335"/></clipPath>
+  </defs>
+  <path fill="#27282d" d="M0 0h1600v900H0z"/>
+  <path fill="url(#grid)" d="M0 0h1600v900H0z"/>
+  <path d="M800 0v900M0 450h1600" stroke="#65666e" stroke-width="1"/>
+  <rect x="80" y="80" width="1440" height="740" rx="1" stroke="#5d5e66" fill="none"/>
+  <g fill="none" stroke="#4e4f56"><circle cx="800" cy="450" r="365" stroke-dasharray="3 12"/><circle cx="800" cy="450" r="335"/><circle cx="800" cy="450" r="300"/></g>
+  <g clip-path="url(#circle)">
+    <path fill="#222327" d="M450 115h700v670H450z"/>
+    <g transform="translate(460 190)"><path fill="#d0cec4" d="M0 0h98v100H0z"/><path fill="#bdb59e" d="M98 0h98v100H98z"/><path fill="#9eaaa1" d="M196 0h98v100H196z"/><path fill="#a5b0b9" d="M294 0h98v100H294z"/><path fill="#9d9eab" d="M392 0h98v100H392z"/><path fill="#b8a5a5" d="M490 0h98v100H490z"/><path fill="#686e78" d="M588 0h98v100H588z"/></g>
+    <path fill="url(#ticks)" d="M440 630h720v24H440z"/>
+    <g fill="none" stroke="#5b5c64"><path d="M460 305h680M460 615h680M800 115v63m0 514v93"/><path d="M470 450h55m550 0h55" stroke-width="2"/></g>
+    <g fill="#3a3b43"><path d="M460 668h140v75H460z"/><path d="M600 668h100v75H600z" fill="#51535a"/><path d="M700 668h100v75H700z" fill="#76787e"/><path d="M800 668h100v75H800z" fill="#a2a4a7"/><path d="M900 668h100v75H900z" fill="#d4d5d4"/><path d="M1000 668h140v75h-140z" fill="#e6e5e0"/></g>
+  </g>
+  <g fill="none" stroke="#7d7e85" stroke-width="2"><path d="M56 80h48M80 56v48m1416-24h48m-24-24v48M56 820h48m-24-24v48m1416-24h48m-24-24v48"/></g>
+  <g fill="#74757e" font-family="monospace" font-size="17" letter-spacing="3"><text x="110" y="145">MS / 01</text><text x="1490" y="145" text-anchor="end">16:9</text></g>
+</svg>

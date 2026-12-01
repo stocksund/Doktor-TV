@@ -1,0 +1,7 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+blinkpy==0.25.9
+imageio-ffmpeg==0.8.1
+opencv-python-headless==5.1.0.95
+numpy==2.5.5
+playwright==1.65.2
