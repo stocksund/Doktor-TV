@@ -1,0 +1,11 @@
+# Allow only runtime sources into the build context, including no local secrets.
+**
+!Dockerfile
+!requirements.txt
+!hutcam/
+!hutcam/*.py
+!models/
+!models/*.onnx
+!models/LICENSE*
+!static/
+!static/**

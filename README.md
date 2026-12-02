@@ -4,6 +4,15 @@ Ein Abschluss, ein dekorierter Hut und eine Blink Outdoor: Die lokale Party-Regi
 
 **Die Demo funktioniert sofort ohne Blink-Konto.** Mit einer Kamera aus dem vorhandenen Blink-Konto wurden Anmeldung, ein kurzzeitiges Livebild und ein JPEG-Schnappschuss lokal geprüft. Das genaue Outdoor-Modell und die Stabilität im längeren Betrieb müssen noch geprüft werden.
 
+## Zugangsdaten bei Nutzung aus GitHub
+
+Für die **Demo sind keine Zugangsdaten nötig**. Für ein echtes Kamerabild brauchst du die **E-Mail-Adresse und das Passwort des Blink-Kontos, in dem die Kamera eingerichtet ist**, sowie gegebenenfalls Zugriff auf den von Blink angeforderten Bestätigungscode.
+
+- **Anmeldung in der Oberfläche:** Unter **Bildquelle → Blink Outdoor** anmelden und bei Bedarf den Bestätigungscode eingeben.
+- **Optionale automatische Anmeldung:** Die mitgelieferte Vorlage `blink.local.example.toml` lokal nach `data/blink.local.toml` kopieren und dort die Zugangsdaten eintragen. Details stehen unter [Blink-Account vorab hinterlegen](#blink-account-vorab-hinterlegen).
+
+Das GitHub-Repository enthält nur die leere Vorlage. Echte Zugangsdaten, gespeicherte Blink-Sitzungen, Datenbank und persönliche Fotos sind über `.gitignore` ausgeschlossen und werden bei einer frischen Installation nicht mitgeliefert. Jeder neue Rechner muss sich bei Blink anmelden.
+
 ## Start auf diesem Rechner
 
 Im Projektverzeichnis in PowerShell:
@@ -37,6 +46,77 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\Start-MartinSnap.ps1
 ```
+
+## Hosting auf einem NVIDIA Jetson mit Docker
+
+Das Projekt enthält `Dockerfile` und `compose.yaml` für einen Linux-Container. Auf dem Jetson werden native ARM64-Binaries verwendet. Python 3.12, FFmpeg und Chromium laufen im Container; die Python-Version des Jetson-Hostsystems muss dafür nicht verändert werden. Chromium wird für **Foto mit Effekten** mitinstalliert. Die Gesichtserkennung nutzt aktuell die CPU; CUDA, TensorRT und GPU-Freigaben werden für diesen Betrieb nicht benötigt.
+
+Der vorgesehene Ausgangspunkt ist ein Jetson Orin mit aktuellem JetPack und funktionierendem Docker Engine samt Compose-Plugin. Modell und JetPack-Version müssen für den konkreten Jetson geprüft werden. Der Container wurde noch nicht auf Jetson-Hardware getestet. Ältere Nano-/TX-/Xavier-Systeme mit älterem JetPack sind damit nicht automatisch als unterstützt bestätigt. Playwright unterstützt unter anderem Debian 12 auf ARM64; darauf basiert der Container. Quellen: [NVIDIA: Docker auf Jetson](https://docs.nvidia.com/jetson/agx-orin-devkit/user-guide/latest/setup_docker.html), [Playwright: unterstützte Systeme](https://playwright.dev/python/docs/intro).
+
+### Auf dem Jetson installieren und starten
+
+Zuerst Docker Engine und das Compose-Plugin entsprechend der [Docker-Anleitung für Ubuntu](https://docs.docker.com/engine/install/ubuntu/) einrichten. Eine vorhandene NVIDIA-Docker-Konfiguration kann weiterverwendet werden. Docker-Versionen und Architektur prüfen:
+
+```bash
+uname -m
+sudo docker version
+sudo docker compose version
+```
+
+Auf einem ARM64-Jetson sollte `uname -m` den Wert `aarch64` anzeigen. Die folgenden Befehle im Terminal des Jetson ausführen; `DEINNAME` und `DEINREPO` durch das eigene GitHub-Repository ersetzen. Die Docker-Dateien müssen zuvor im Repository hochgeladen sein.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git openssh-server
+sudo systemctl enable --now docker ssh
+git clone https://github.com/DEINNAME/DEINREPO.git doktor-tv
+cd doktor-tv
+sudo docker compose up -d --build
+sudo docker compose ps
+```
+
+Der erste Build lädt die Pakete und kann auf dem Jetson einige Zeit benötigen. Das fertige Frontend aus `static/` wird verwendet. Nach eigenen Änderungen an React vorher `npm run build` ausführen und den aktualisierten Build mit hochladen. Der Docker-Build schließt lokale Zugangsdaten, Sitzungen, Fotos und Testdaten aus. Zugangsdaten sind auch nicht im Container-Image enthalten.
+
+Bei laufendem Docker-Dienst startet der Container nach einem Neustart des Jetson automatisch, sofern er nicht ausdrücklich gestoppt wurde. Die Kamera-Liveansicht wird weiterhin manuell gestartet. Details zur Neustartregel und zum lokalen Port: [Docker Compose: Services](https://docs.docker.com/reference/compose-file/services/).
+
+### Vom Laptop auf die Regie zugreifen
+
+Die Weboberfläche bindet auf dem Jetson an `127.0.0.1:8000`. Für den Laptop einen SSH-Tunnel öffnen. In PowerShell auf dem Laptop ausführen; `JETSONBENUTZER` und `JETSON-IP` ersetzen:
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 8080:127.0.0.1:8000 JETSONBENUTZER@JETSON-IP
+```
+
+Das Terminal während der Bedienung geöffnet lassen. Danach am Laptop die Regie über **http://127.0.0.1:8080** öffnen und wie gewohnt die Beamer-Ausgabe starten. Bei einem direkt am Jetson angeschlossenen Bildschirm funktioniert **http://127.0.0.1:8000** im dortigen Browser. Der Webport bleibt vom übrigen Netzwerk abgeschirmt; SSH übernimmt Anmeldung und verschlüsselte Übertragung. Die Anwendung selbst hat keine eigene Benutzeranmeldung. Eine direkte Freigabe über `http://JETSON-IP:8000` ist in dieser Konfiguration nicht vorgesehen.
+
+Der Jetson benötigt Internetzugang zur Blink-Cloud und muss für den SSH-Zugriff vom Laptop erreichbar sein. Nach dem Schließen des Tunnels läuft die Software auf dem Jetson weiter; automatische Fotos arbeiten weiter, solange ein Livebild verfügbar ist. Am Bildschirm gibt es ohne Tunnel keine neue Anzeige.
+
+### Blink anmelden und Daten behalten
+
+In der Regie unter **Bildquelle → Blink Outdoor** einmal auf dem Jetson anmelden und einen angeforderten Bestätigungscode eingeben. Die Windows-Datei `blink-session.dat` nicht auf den Jetson kopieren: Sie ist auf diesem Rechner mit Windows-DPAPI geschützt. Die Linux-Anmeldung wird im persistenten Docker-Volume `doktor-tv-data` gespeichert; dort liegen auch Einstellungen und Fotos. Rebuilds und Container-Neustarts behalten dieses Volume.
+
+Eine lokale Passwortdatei ist für die Anmeldung in der Oberfläche nicht nötig. GitHub-Secrets werden nicht automatisch in diesen Container übertragen. Auf dem Jetson gelten für Sitzungstokens die unter [Bestätigte Blink-Anmeldung merken](#bestätigte-blink-anmeldung-merken) beschriebenen Linux-Dateirechte.
+
+### Stoppen, aktualisieren und Fehler prüfen
+
+Im geklonten Projektordner auf dem Jetson:
+
+```bash
+# Meldungen ansehen (mit Strg+C nur die Logansicht beenden)
+sudo docker compose logs --tail=100 -f
+
+# Software stoppen; Einstellungen, Fotos und Anmeldung bleiben erhalten
+sudo docker compose stop
+
+# Gestoppte Software wieder starten
+sudo docker compose start
+
+# Neue Projektversion von GitHub übernehmen und Container ersetzen
+git pull --ff-only
+sudo docker compose up -d --build
+```
+
+`docker compose down` entfernt den Container und behält das Datenvolume. Der Zusatz `--volumes` würde auch die gespeicherten Daten entfernen und gehört nicht zu einem normalen Update. Sicherungen sollten bei gestoppter Anwendung das komplette Volume umfassen, damit SQLite und Bilddateien zusammenpassen. Das Volume kann persönliche Bilder und Blink-Sitzungstokens enthalten und gehört nicht ins Repository.
 
 ## So funktioniert der Party-Abend
 
@@ -106,7 +186,7 @@ Automatische Fotos landen mit derselben Logo-Einstellung und derselben Auswahl *
 
 ## Blink-Account vorab hinterlegen
 
-Die Datei `data/blink.local.toml` ist auf diesem Rechner bereits vorbereitet. E-Mail und Passwort dort einmalig eintragen:
+Für die optionale automatische Anmeldung eine lokale Datei `data/blink.local.toml` anlegen und E-Mail und Passwort dort einmalig eintragen. Diese Datei ist nicht im GitHub-Repository enthalten:
 
 ```toml
 username = 'dein-konto@example.com'
@@ -118,6 +198,12 @@ Bei einer frischen Installation `blink.local.example.toml` nach `data/blink.loca
 Danach MartinSnap neu starten. Die Anmeldung läuft automatisch im Hintergrund und die Bildquelle wechselt zu **Blink Outdoor**. Einen von Blink angeforderten Bestätigungscode unter **Bildquelle → Blink Outdoor** eingeben, anschließend die Kamera auswählen und die Live-Ansicht starten. Der Livestream startet nicht automatisch. Fehlgeschlagene Anmeldungen werden angezeigt und nicht automatisch wiederholt; die manuelle Anmeldung bleibt verfügbar.
 
 **Die lokale Datei speichert dein Passwort im Klartext und ist von Git ausgeschlossen.** Sie wird nicht an den Browser ausgeliefert. Ohne diese Datei und ohne gespeicherte Sitzung startet die Demo. Bei `HUTCAM_DATA_DIR` wird die Datei im dort angegebenen Datenordner gesucht.
+
+## Secrets teilen und für ein Deployment hinterlegen
+
+Wenn eine andere Person dasselbe Blink-Konto nutzen soll, die Zugangsdaten gezielt über die verschlüsselte Freigabe eines Passwortmanagers teilen. Die Person meldet sich anschließend auf ihrem eigenen Rechner an. Die benutzergebundene Datei `blink-session.dat` ist nicht für die Weitergabe gedacht. Zugangsdaten gehören auch bei einem privaten Repository nicht in Quellcode, Commits, Issues oder die README. Siehe [GitHub: Zugangsdaten sicher verwalten](https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure).
+
+Für einen späteren Deployment-Workflow können Zugangsdaten im GitHub-Repository unter **Settings → Secrets and variables → Actions → New repository secret** hinterlegt werden, zum Beispiel als `BLINK_USERNAME` und `BLINK_PASSWORD`. Diese Namen sind Beispiele für einen zukünftigen Workflow, keine derzeit unterstützten Konfigurationsvariablen der Anwendung. GitHub-Actions-Secrets werden nicht mit einem Klon oder Download des Projekts ausgeliefert. Ein Workflow muss sie ausdrücklich verwenden und die benötigte Konfiguration auf dem Zielserver bereitstellen. Die Anwendung liest aktuell `blink.local.toml`; allein das Anlegen von GitHub-Secrets oder einer `.env`-Datei aktiviert keine automatische Anmeldung. Siehe [GitHub: Secrets in Actions verwenden](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets).
 
 ## Bestätigte Blink-Anmeldung merken
 
